@@ -1,6 +1,7 @@
 """Fast checks: no network, model weights or third-party packages required."""
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -50,6 +51,34 @@ class RuntimeTests(unittest.TestCase):
         for bad in ['../outside.wav', outside, 'link.wav', 'local/private.wav']:
             with self.assertRaises(ValueError):
                 runtime.project_audio(self.project, local, bad)
+
+    def test_shared_config_takes_precedence_without_merging(self):
+        legacy = self.project / '.opencode/piano-runtime.json'
+        legacy.parent.mkdir()
+        legacy.write_text('{"runtime_root":"old"}')
+        config = self.project / 'piano-runtime.json'
+        config.write_text('{"music_library":"../CD"}')
+        self.assertEqual(runtime.location(self.project), self.project / '.pianotrans')
+        config.write_text('{"runtime_root":"new"}')
+        self.assertEqual(runtime.location(self.project), self.project / 'new')
+        config.write_text('{"runtime_root":null}')
+        with self.assertRaises(ValueError):
+            runtime.location(self.project)
+
+    def test_installed_skill_reads_audio_workspace_not_installation_root(self):
+        # A client can run the launcher from anywhere, including a global skill directory.
+        host = self.project.parent / 'host'
+        skill = host / '.agents/skills/piano-transcription'
+        shutil.copytree(SCRIPTS.parent, skill, ignore=shutil.ignore_patterns('__pycache__'))
+        (self.project / 'piano-runtime.json').write_text('{"runtime_root":"my models"}')
+        result = subprocess.run(
+            [sys.executable, str(skill / 'scripts/runtime.py'), '--project', str(self.project), 'check'],
+            cwd=host, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(str(self.project / 'my models' / runtime.BYTE), result.stderr)
+        self.assertFalse((host / '.opencode').exists())
+        self.assertFalse((self.project / '.opencode').exists())
 
     def test_reject_corrupted_weights_without_replacing_files(self):
         source = self.project / 'source'

@@ -1,5 +1,6 @@
 # Local runtime and user config
 .pianotrans/
+/piano-runtime.json
 .opencode/
 .venv*/
 __pycache__/

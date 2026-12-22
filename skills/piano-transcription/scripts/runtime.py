@@ -22,7 +22,12 @@ HASHES = {
 
 
 def location(project):
-    config = project / '.opencode/piano-runtime.json'
+    # All clients use the same workspace config. Fall back for existing installations.
+    config = project / 'piano-runtime.json'
+    if not config.exists():
+        config = project / '.opencode/piano-runtime.json'
+    if config.exists() and not config.is_file():
+        raise ValueError(f'配置路径不是文件：{config}')
     settings = json.loads(config.read_text(encoding='utf-8')) if config.is_file() else {}
     if not isinstance(settings, dict):
         raise ValueError('piano-runtime.json 必须是 JSON 对象')

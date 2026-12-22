@@ -1,21 +1,25 @@
 ---
 name: piano-transcription
 license: LicenseRef-MITNC-1.0
-description: 钢琴扒谱与校谱。先联网查找同版本现成谱、MIDI、B 站等平台的扒谱视频和瀑布流，优先采用匹配资料，再用本地模型和原录音逐小节复核。只交付 MusicXML，不生成 PDF。
+description: 将钢琴录音扒成双手可弹的 MusicXML，或按原录音逐小节校谱。先找同版本谱面、MIDI、扒谱视频和瀑布流，再用本地模型复核。Use for piano audio transcription, audio to sheet music, or checking a piano score against a recording.
+compatibility: Local inference requires a shell, Linux x86-64, Python 3.11 and FFmpeg. MuseScore is used for playback verification. Web search is optional.
 ---
 
 # 从录音到可弹的钢琴谱
 
 以用户指定的录音版本为准。**每首曲子只交付一个 `.musicxml` 文件**，与音频同目录、同主文件名。扒谱和校谱全程不生成 PDF，包括临时预览、排版检查和批量导出。要看排版，直接在 MuseScore 中打开 MusicXML。中间音频、模型输出和校验用 MIDI 仅放在临时目录。已有同名谱时，区分用户要求的是校订原谱还是另做一版，避免覆盖用户的编辑。
 
-## 扒谱会话命名
+## 在不同助手中使用
 
-确定目标曲名后，若宿主提供 `opencode.session.rename` 且用户未指定会话标题，可将当前会话命名为 `《歌曲名称》钢琴扒谱`。优先读音频标题标签，再从文件名提取，去掉扩展名、单列的艺术家和音轨编号。例如 `01 - Tidepool.wav` 对应 `《Tidepool》钢琴扒谱`。
+- 将本文件所在目录记为 `SKILL_DIR`，用户指定的音频工作区根目录记为 `PROJECT`。先确认两个实际路径，脚本相对于本文件定位，配置、模型和录音相对于音频工作区定位。不要把全局技能安装目录当作音频项目。
+- 使用当前助手提供的文件、终端和搜索工具。没有本地执行能力时，提供下文命令供用户本地运行，请用户分享需要校订的底稿和可核对的材料。工具不可用时说明没完成哪些检查，不虚构运行结果。
+- 确定目标曲名后，若宿主支持重命名且用户未指定会话标题，将会话命名为 `《歌曲名称》钢琴扒谱`。不支持时跳过。优先读音频标题标签，再从文件名提取，去掉扩展名、单列的艺术家和音轨编号。例如 `01 - Tidepool.wav` 对应 `《Tidepool》钢琴扒谱`。
+- 项目配置优先读 `PROJECT/piano-runtime.json`，仅当它不存在时兼容 `PROJECT/.opencode/piano-runtime.json`。只读一个文件，不合并；都没有则使用默认值。
 
 ## 查找音源与建立曲目目录
 
-1. **先查项目。** 项目根目录是用户指定的音频工作区，默认为当前工作目录。从该目录递归查找指定录音，跳过 `.opencode/` 和模型运行目录。按文件名或曲名匹配，用艺术家、专辑和版本信息区分同名录音。多个候选时列出路径让用户选择，已有唯一匹配就不再查备用曲库。
-2. **可选备用曲库。** 只有项目内未找到时，才读取项目 `.opencode/piano-runtime.json` 中用户配置的 `music_library` 路径，相对路径按项目根目录解析。未配置则只查项目。找不到时请用户放入音频或指定曲库；不要自行扩展搜索范围，不跟随指向范围外的符号链接。若曲库中有唯一匹配，将原录音复制到项目，保留曲库原件。
+1. **先查项目。** 从音频工作区递归查找指定录音，跳过技能目录、助手配置目录和模型运行目录。按文件名或曲名匹配，用艺术家、专辑和版本信息区分同名录音。多个候选时列出路径让用户选择，已有唯一匹配就不再查备用曲库。
+2. **可选备用曲库。** 只有项目内未找到时，才搜索项目配置的 `music_library`，相对路径按项目根目录解析。未配置则只查项目。找不到时请用户放入音频或指定曲库；不要自行扩展搜索范围，不跟随指向范围外的符号链接。若曲库中有唯一匹配，将原录音复制到项目，保留曲库原件。
 3. 复用已有曲目目录；从曲库导入时若无对应目录，可按 `艺术家 - 曲名/` 新建。不要根据标签创建多级路径或越出工作区，不覆盖同名文件。项目内已有音频原地使用。
 
 ## 扒谱前必做：联网查找参考资料
@@ -29,18 +33,20 @@ description: 钢琴扒谱与校谱。先联网查找同版本现成谱、MIDI、
 
 ## 模型部署：先检查，再推理
 
-- 以项目根目录下的 `.pianotrans/` 为默认运行目录，权重放在 `models/`，与曲目分开。若用户已选择其他持久目录，在项目的 `.opencode/piano-runtime.json` 中用 `runtime_root` 记录该路径（相对路径以项目根目录为准）。下次直接检查已选目录，不必重复确认。
+- 以项目根目录下的 `.pianotrans/` 为默认运行目录，权重放在 `models/`，与曲目分开。若用户已选择其他持久目录，在项目配置中用 `runtime_root` 记录该路径（首次创建用根目录的 `piano-runtime.json`，保留已有设置）。下次直接检查已选目录，不必重复确认。
 - 开始推理前，检查 ByteDance 钢琴权重、官方 Transkun v2 权重与配置、DuET 权重与配置，以及各自的本地调用环境。已就绪则直接离线加载。不要把压缩整合包、临时缓存或空目录当作已部署，不要调用会在缺权重时自动下载的入口。
 - **缺模型或环境不完整时，列明缺项，先问用户：自行部署并告知路径、由助手部署到项目的 `.pianotrans/`，还是由助手部署到用户指定的其他目录？** 等用户选择后再安装、下载、复制或解压；用户自行部署时等待其提供路径后复查。不要静默改用单模型。部署后用短音频验证两路听音和 DuET 记谱都可在本地运行，再用于整曲。
 
-从音频项目根目录调用本技能的入口。以下用项目本地安装为例；技能安装在其他位置时用实际的 `scripts/` 路径，并用 `--project` 指明音频工作区。用户明确选择让助手部署后，才可运行 `python3.11 .opencode/skills/piano-transcription/scripts/setup_runtime.py` 安装依赖和获取权重（DuET 权重为 CC BY-NC 4.0）。
+用当前技能目录下的 [runtime.py](scripts/runtime.py) 检查并推理。将下面的变量替换为上面确认的绝对路径（它们不是宿主预设变量），将音频路径换成实际项目相对路径。先检查，成功后再推理：
 
 ```sh
-python3.11 .opencode/skills/piano-transcription/scripts/runtime.py check --verify
-python3.11 .opencode/skills/piano-transcription/scripts/runtime.py hybrid '艺术家 - 曲名/曲名.wav'
+python3.11 "$SKILL_DIR/scripts/runtime.py" --project "$PROJECT" check --verify
+python3.11 "$SKILL_DIR/scripts/runtime.py" --project "$PROJECT" hybrid '艺术家 - 曲名/曲名.wav'
 ```
 
-`check` 失败就按上面的规则询问。`hybrid` 默认处理整曲，只在其打印的临时工作目录内输出：`transkun-performance.mid` 和 `bytedance-performance.mid` 是两路独立听音结果，`duet-draft/score.musicxml` 用于核对已有参考或补齐缺失段落。需要隔离前端差异时加 `--control`；部署自检才用 `--preview-seconds 8`。不要直接交付未校订的底稿。
+`check` 失败就按上面的规则询问。仅在用户明确选择让助手部署后运行 `python3.11 "$SKILL_DIR/scripts/setup_runtime.py" --project "$PROJECT"`（[安装器](scripts/setup_runtime.py) 需要联网，DuET 权重为 CC BY-NC 4.0）。
+
+`hybrid` 默认处理整曲，只在其打印的临时工作目录内输出：`transkun-performance.mid` 和 `bytedance-performance.mid` 是两路独立听音结果，`duet-draft/score.musicxml` 用于核对已有参考或补齐缺失段落。需要隔离前端差异时加 `--control`；部署自检才用 `--preview-seconds 8`。不要直接交付未校订的底稿。
 
 ## 1. 先确定小节，再量化音符
 
