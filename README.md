@@ -1,22 +1,22 @@
 # Piano Transcription Skill · 钢琴扒谱与校谱
 
-把一首钢琴录音交给 AI 助手，得到一份可以用 MuseScore 打开、编辑的双手钢琴谱（`.musicxml`）。支持 Codex、OpenCode、Cursor、Gemini CLI 和 GitHub Copilot。
+把一首钢琴录音交给 AI agent，得到一份可以用 MuseScore 打开、编辑的双手钢琴谱（`.musicxml`）。支持 Codex、OpenCode、Cursor、Gemini CLI 和 GitHub Copilot。
 
 **[下载技能包 v0.2.0（ZIP）](https://github.com/404-GCross/piano-transcription-skill/releases/download/v0.2.0/piano-transcription-v0.2.0.zip)** · [项目许可 MITNC-1.0](LICENSE) · [DuET 权重仅限非商业用途](THIRD_PARTY.md)
 
 ## 第一次安装
 
-第一次要装两样东西：**技能**让助手知道怎么扒谱，**模型**负责识别琴音。技能包里没有模型，首次部署需要联网。同一个音乐文件夹装一次就够了，以后换歌、换助手都可以复用。
+第一次要装两样东西：**技能**让 agent 知道怎么扒谱，**模型**负责识别琴音。技能包里没有模型，首次部署需要联网。同一个音乐文件夹装一次就够了，以后换歌、换 agent 都可以复用。
 
-**先看运行环境：** 目前安装器支持 Linux x86-64（glibc 2.28+），需要 Python 3.11（含 `venv` 和 `pip`）、FFmpeg 和至少 6 GB 可用空间。CPU 即可，不需要独立显卡。完整回放校验还需要 [MuseScore](https://musescore.org/)。助手需要能读写你的音乐文件夹、运行本地命令。
+**先看运行环境：** 目前安装器支持 Linux x86-64（glibc 2.28+），需要 Python 3.11（含 `venv` 和 `pip`）、FFmpeg 和至少 6 GB 可用空间。CPU 即可，不需要独立显卡。完整回放校验还需要 [MuseScore](https://musescore.org/)。agent 需要能读写你的音乐文件夹、运行本地命令。
 
-### 1. 用 AI 助手打开存放录音的文件夹
+### 1. 用 AI agent 打开存放录音的文件夹
 
-例如，新建一个叫 `Piano` 的文件夹，把 `练习曲.wav` 放进去。在编辑器里选择 **打开文件夹 → Piano**；如果用的是命令行助手，就在 `Piano` 里启动它。已有音乐文件夹也可以直接用，不需要新建 Git 仓库。
+例如，新建一个叫 `Piano` 的文件夹，把 `练习曲.wav` 放进去。在编辑器里选择 **打开文件夹 → Piano**；如果用的是命令行 agent，就在 `Piano` 里启动它。已有音乐文件夹也可以直接用，不需要新建 Git 仓库。
 
 ### 2. 安装技能（二选一）
 
-**推荐：让助手安装。** 在刚打开的文件夹里，把下面这段话发给助手：
+**推荐：让 agent 安装。** 在刚打开的文件夹里，把下面这段话发给 agent：
 
 ```text
 请将这个钢琴扒谱技能安装到当前文件夹：
@@ -31,7 +31,7 @@ https://github.com/404-GCross/piano-transcription-skill/releases/download/v0.2.0
 两种方式装好后，目录都应该是这样：
 
 ```text
-Piano/                         ← 用 AI 助手打开这一层
+Piano/                         ← 用 AI agent 打开这一层
 ├── 练习曲.wav
 └── .agents/
     └── skills/
@@ -49,23 +49,23 @@ Piano/                         ← 用 AI 助手打开这一层
 
 > 使用 piano-transcription 给 `练习曲.wav` 扒钢琴谱。按原速检查双手换位，逐小节核对，只要 MusicXML。
 
-首次使用时，助手会询问模型装在哪里。**没有特殊要求，直接回复「请你部署到当前项目的 `.pianotrans/`，验证通过后继续扒谱」。** 看到 `本地部署就绪` 就说明模型检查通过了。
+首次使用时，agent 会询问模型装在哪里。**没有特殊要求，直接回复「请你部署到当前项目的 `.pianotrans/`，验证通过后继续扒谱」。** 看到 `本地部署就绪` 就说明模型检查通过了。
 
 校订完成后，打开录音旁的 **`Piano/练习曲.musicxml`** 即可。下次把新录音放进 `Piano`，直接说「给 `新曲.wav` 扒钢琴谱」。不想联网查谱时，加一句「不要联网搜索」。
 
 ## 常见问题
 
-**助手找不到技能？** 先对照上面的目录图：打开的是 `Piano` 这一层吗？解压时多套了一层文件夹吗？`scripts/` 在吗？在 Codex 中可以输入 `$piano-transcription`，在 OpenCode 中输入 `@piano-transcription`，在 Gemini CLI 中用 `/skills list` 查看。若助手不支持自动加载，直接让它阅读 `.agents/skills/piano-transcription/SKILL.md` 并按说明执行。
+**agent 找不到技能？** 先对照上面的目录图：打开的是 `Piano` 这一层吗？解压时多套了一层文件夹吗？`scripts/` 在吗？在 Codex 中可以输入 `$piano-transcription`，在 OpenCode 中输入 `@piano-transcription`，在 Gemini CLI 中用 `/skills list` 查看。若 agent 不支持自动加载，直接让它阅读 `.agents/skills/piano-transcription/SKILL.md` 并按说明执行。
 
-**Windows 或 macOS 能用吗？** 助手能识别技能，不代表能在这台电脑上跑模型。当前安装器只支持 Linux x86-64；若使用远程 Linux，助手、录音和模型要在同一台远程机器上可用。
+**Windows 或 macOS 能用吗？** agent 能识别技能，不代表能在这台电脑上跑模型。当前安装器只支持 Linux x86-64；若使用远程 Linux，agent、录音和模型要在同一台远程机器上可用。
 
-**只看到 `score.musicxml`？** 这是模型底稿。让助手继续按原录音校订，并把成品另存到录音旁。单独运行脚本只会生成底稿。
+**只看到 `score.musicxml`？** 这是模型底稿。让 agent 继续按原录音校订，并把成品另存到录音旁。单独运行脚本只会生成底稿。
 
-**换助手需要重装吗？** [Codex](https://developers.openai.com/codex/skills/)、[OpenCode](https://opencode.ai/docs/skills)、[Cursor](https://cursor.com/docs/skills)、[Gemini CLI](https://geminicli.com/docs/cli/skills/) 和 [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) 可共用 `.agents/skills/`。从 v0.1.0 升级时，OpenCode 会优先加载 `.opencode/skills/` 下的同名副本，请先备份自定义内容，再把旧副本移出技能搜索目录。模型目录不用迁移。
+**换 agent 需要重装吗？** [Codex](https://developers.openai.com/codex/skills/)、[OpenCode](https://opencode.ai/docs/skills)、[Cursor](https://cursor.com/docs/skills)、[Gemini CLI](https://geminicli.com/docs/cli/skills/) 和 [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) 可共用 `.agents/skills/`。从 v0.1.0 升级时，OpenCode 会优先加载 `.opencode/skills/` 下的同名副本，请先备份自定义内容，再把旧副本移出技能搜索目录。模型目录不用迁移。
 
 ## 进阶：手动安装模型和验证
 
-如果已让助手完成安装，可以跳过本节。以下命令都在上面示例的 **`Piano` 文件夹** 里执行。
+如果已让 agent 完成安装，可以跳过本节。以下命令都在上面示例的 **`Piano` 文件夹** 里执行。
 
 第一次手动安装模型：
 
@@ -99,7 +99,7 @@ python3.11 skills/piano-transcription/scripts/runtime.py --project "$PROJECT" hy
 
 示例只用 Python 标准库合成 9 秒的类钢琴音色，并生成 `Tidepool.json` 标注：一个弱起、四小节 3/4 拍、21 次落键、四次踏板和末小节渐慢。它用于验证流程，不能代表真实录音上的精度。检查第一拍是否在约 0.30 秒、末小节的拍间距是否逐渐拉长，以及踏板下的余响有没有被误写成长按。模型可能漏掉弱起或渐慢，这正是需要复核的地方。
 
-助手按[校谱流程](skills/piano-transcription/SKILL.md)先查同版本参考资料，再用 Transkun v2 听音、DuET 写出底稿、ByteDance 独立查漏，最后核对音符、踏板、双手跨度和换位。`runtime.py` 打印的临时工作目录包含：
+agent 按[校谱流程](skills/piano-transcription/SKILL.md)先查同版本参考资料，再用 Transkun v2 听音、DuET 写出底稿、ByteDance 独立查漏，最后核对音符、踏板、双手跨度和换位。`runtime.py` 打印的临时工作目录包含：
 
 | 文件 | 用途 |
 | --- | --- |
@@ -123,7 +123,7 @@ python3.11 skills/piano-transcription/scripts/runtime.py --project "$PROJECT" hy
 }
 ```
 
-`runtime_root` 是模型和虚拟环境目录，默认 `.pianotrans/`。`music_library` 是给助手查找音源的备用曲库，默认不配置；仅在项目内未找到时查找并复制选中录音。CLI 只读取项目内的音频，不扫描曲库。省略 `--project` 时以当前工作目录为项目根目录。
+`runtime_root` 是模型和虚拟环境目录，默认 `.pianotrans/`。`music_library` 是给 agent 查找音源的备用曲库，默认不配置；仅在项目内未找到时查找并复制选中录音。CLI 只读取项目内的音频，不扫描曲库。省略 `--project` 时以当前工作目录为项目根目录。
 
 ## 开发与许可
 
